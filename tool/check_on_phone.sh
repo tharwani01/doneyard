@@ -47,7 +47,7 @@ adb install build/app/outputs/flutter-apk/app-release.apk
 adb logcat -c
 adb shell am start -W "$app/.MainActivity"
 tap "Add a habit"
-see "Habit name.*|.*stretch.*" || true
+see "Add habit"
 adb shell input text Read
 tap "Add habit"
 

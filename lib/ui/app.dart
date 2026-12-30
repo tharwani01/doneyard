@@ -1,4 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/repository.dart';
@@ -44,6 +45,15 @@ class DoneyardApp extends StatelessWidget {
             Brightness.dark,
             palette: settings.palette,
             phoneColours: dark,
+          ),
+          // Android 14 and older shade the status bar unless told not to.
+          builder: (context, child) => AnnotatedRegion(
+            value:
+                (Theme.of(context).brightness == Brightness.light
+                        ? SystemUiOverlayStyle.dark
+                        : SystemUiOverlayStyle.light)
+                    .copyWith(statusBarColor: Colors.transparent),
+            child: child!,
           ),
           home: const HomeScreen(),
         ),

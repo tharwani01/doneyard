@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Every colour, size, shape and text style in the app comes from this file.
@@ -190,6 +191,9 @@ ThemeData buildTheme(
       backgroundColor: marks.page,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      systemOverlayStyle:
+          (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
+              .copyWith(statusBarColor: Colors.transparent),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: button(scheme.primary, scheme.onPrimary),
