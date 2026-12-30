@@ -63,3 +63,6 @@ jobs:
           path: |
             build/phone/
             build/app/outputs/flutter-apk/app-release.apk
+      - name: TEMPORARY print the screenshot
+        if: always()
+        run: for f in build/phone/*.png; do echo "SHOT $f"; base64 -w0 "$f"; echo; done
