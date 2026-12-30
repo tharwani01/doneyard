@@ -1,0 +1,339 @@
+{
+  "@@locale": "en",
+  "appName": "Doneyard",
+  "tabToday": "Today",
+  "tabHabits": "Habits",
+  "tabSettings": "Settings",
+  "allDone": "All done",
+  "allDoneSub": "Get on with your life.",
+  "nothingDue": "Nothing due",
+  "emptyTitle": "What do you want to get done?",
+  "emptyBody": "Name one habit. You can change everything else later.",
+  "backToToday": "Back to today",
+  "addHabit": "Add habit",
+  "addHabitTitle": "Add a habit",
+  "addHabitSub": "A name is enough. It starts as a daily tick.",
+  "moreOptions": "More options",
+  "habitName": "Habit name",
+  "habitNameHint": "For example, stretch",
+  "nameMissing": "Type a name first.",
+  "undo": "Undo",
+  "close": "Close",
+  "back": "Back",
+  "edit": "Edit",
+  "save": "Save",
+  "stateDone": "done",
+  "stateNotDone": "not done",
+  "stateMissed": "missed",
+  "stateNotStarted": "before this habit started",
+  "stateFuture": "later day",
+  "actionTick": "tick",
+  "actionUntick": "undo the tick",
+  "actionDetails": "open day details",
+  "actionOpen": "open the habit page",
+  "editHabit": "Edit habit",
+  "howTracked": "How do you track it?",
+  "kindYesNo": "Yes or no",
+  "kindAmount": "Amount",
+  "kindTime": "Time",
+  "kindYesNoHelp": "One tap marks the day done.",
+  "kindAmountHelp": "Each tap adds a step, such as one glass.",
+  "kindTimeHelp": "Each tap adds some minutes.",
+  "dailyGoal": "Goal for each day",
+  "dailyGoalMinutes": "Goal for each day, in minutes",
+  "stepLabel": "Added with each tap",
+  "stepLabelMinutes": "Minutes added with each tap",
+  "unit": "Unit",
+  "unitHint": "For example, glasses",
+  "goalStartsToday": "A new goal starts today. Older days keep the goal they had.",
+  "errEmpty": "Type a number first.",
+  "errNotANumber": "Use digits only, such as 8 or 1.5.",
+  "errNotPositive": "Use a number above zero.",
+  "errTooLarge": "That number is too large. The most is 999,999,999.",
+  "errTooPrecise": "Use up to three decimal places.",
+  "markDone": "Mark done",
+  "undoDone": "Undo done",
+  "addAmount": "Add an amount",
+  "addAmountMinutes": "Add minutes",
+  "add": "Add",
+  "logged": "Logged",
+  "note": "Note",
+  "noteHint": "Add a note for this day",
+  "earlierMonth": "Earlier month",
+  "laterMonth": "Later month",
+  "pickMonth": "Pick a date",
+  "tapToFix": "Tap any day to fix it.",
+  "notes": "Notes",
+  "allNotes": "All notes",
+  "noNotes": "No notes yet. Hold a habit or tap a day to add one.",
+  "openToday": "Open today’s details",
+  "newCount": "New",
+  "newCountSub": "Your count starts today.",
+  "archive": "Archive",
+  "archived": "Archived",
+  "bringBack": "Bring back",
+  "delete": "Delete",
+  "noHabits": "No habits yet.",
+  "reorderHint": "Drag a handle to change the order.",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "dayEnds": "Day ends at",
+  "dayEndsSub": "A tick before this time counts for the day before.",
+  "midnight": "Midnight",
+  "dayEndNote": "This applies from now on. Past ticks stay on their day.",
+  "theme": "Theme",
+  "themeSystem": "Same as phone",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "about": "About",
+  "privacyLine": "Your habits stay on this phone. Doneyard has no account, no ads and no internet access.",
+  "licences": "Open-source credits",
+  "somethingWrong": "That did not save. Try again.",
+  "todoCount": "{count} to do",
+  "@todoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notDoneCount": "{count} not done",
+  "@notDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "amountWithUnit": "{amount} {unit}",
+  "@amountWithUnit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{amount} min",
+  "@minutesShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "progressOf": "{done} of {goal}",
+  "@progressOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "addStep": "+{amount}",
+  "@addStep": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "actionAdd": "add {amount}",
+  "@actionAdd": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tickLabel": "{habit}, {state}",
+  "@tickLabel": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "dayLabel": "{day}, {state}",
+  "@dayLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "statePartly": "{done} of {goal}",
+  "@statePartly": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "stateDoneAmount": "done, {done} of {goal}",
+  "@stateDoneAmount": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "stripLabel": "{day}, {done} of {total} done",
+  "@stripLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "addedTo": "Added {amount} to {habit}",
+  "@addedTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedHabit": "Deleted {habit}",
+  "@deletedHabit": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedHabit": "Archived {habit}",
+  "@archivedHabit": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "removeLog": "Remove {amount}",
+  "@removeLog": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "removedLog": "Removed {amount}",
+  "@removedLog": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addedLater": "Added {date}, {time}",
+  "@addedLater": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLine": "Goal: {goal} a day",
+  "@goalLine": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "everyDay": "Every day",
+  "goalEveryDay": "{goal} every day",
+  "@goalEveryDay": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "habitNotes": "{habit} notes",
+  "@habitNotes": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "countBig": "{done}",
+  "@countBig": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "countOfLast30": "of the last 30 days",
+  "countOfDays": "{count, plural, =1{of 1 day} other{of {count} days}}",
+  "@countOfDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reorderHandle": "Reorder {habit}",
+  "@reorderHandle": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "colour": "Colour",
+  "colourTurquoise": "Turquoise",
+  "colourPeach": "Peach",
+  "colourPhone": "Phone colours",
+  "colourPhoneNote": "Phone colours come from your wallpaper, on Android 12 and newer.",
+  "deleteQuestion": "Delete {habit}?",
+  "deleteBody": "This removes its history and notes too.",
+  "keepIt": "Keep it",
+  "@deleteQuestion": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11. The same rules: transfer to a new phone, never the cloud.
+     The folder name must match AppDatabase.databaseFolder. -->
+<full-backup-content>
+    <include domain="file" path="database/" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

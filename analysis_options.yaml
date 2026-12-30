@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - lib/l10n/app_localizations*.dart
+    - "**/*.g.dart"
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - unawaited_futures
+    # Logs can be read by other tools on the phone, so nothing is printed.
+    - avoid_print
