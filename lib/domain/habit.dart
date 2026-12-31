@@ -1,13 +1,27 @@
 import 'amount.dart';
 import 'day.dart';
+import 'schedule.dart';
 
 /// How a habit is recorded. Stored by name, so never rename a value.
 enum HabitKind {
   yesNo,
   amount,
-  time;
+  time,
 
-  bool get hasAmount => this != yesNo;
+  /// Stay at or under a number. A day counts only once something is logged.
+  limit,
+
+  /// Each log is a slip. What matters is the time since the last one.
+  quit,
+
+  /// A number with no goal, such as weight. Never done and never missed.
+  track;
+
+  /// Whether a log holds a number, and not only the fact that it happened.
+  bool get hasAmount => this != yesNo && this != quit;
+
+  /// Whether reaching a goal finishes the day, week or month.
+  bool get isGoal => this == yesNo || this == amount || this == time;
 }
 
 /// What a habit asks for from [from] onwards.
@@ -21,22 +35,70 @@ class HabitRule {
     this.goal = Amount.one,
     this.step = Amount.one,
     this.unit = '',
+    this.period = GoalPeriod.day,
+    this.schedule = const EveryDay(),
+    this.weekStart = DateTime.monday,
   });
 
   final Day from;
   final HabitKind kind;
+
+  /// What to reach in one [period], or not to go over on a limit habit.
   final Amount goal;
 
   /// How much one tap of the plus button adds.
   final Amount step;
   final String unit;
 
+  /// Longer than a day for totals, such as 150 minutes a week.
+  final GoalPeriod period;
+  final Schedule schedule;
+
+  /// The first day of this habit's weeks. It is part of the rule, so changing
+  /// the setting leaves finished weeks alone.
+  final int weekStart;
+
+  /// What gets judged: each day, or a whole week or month.
+  GoalPeriod get judgedBy => switch (schedule) {
+    TimesAPeriod(:final per) => per,
+    _ => period,
+  };
+
+  /// "3 times a week" counts days. "150 minutes a week" adds up amounts.
+  bool get countsDays => schedule is TimesAPeriod;
+
+  /// What a whole week or month needs, in days or in the habit's unit.
+  Amount get periodGoal => switch (schedule) {
+    TimesAPeriod(:final times) => Amount.whole(times),
+    _ => goal,
+  };
+
   bool sameAs(HabitRule other) =>
       kind == other.kind &&
       goal == other.goal &&
       step == other.step &&
-      unit == other.unit;
+      unit == other.unit &&
+      period == other.period &&
+      schedule == other.schedule &&
+      (judgedBy != GoalPeriod.week || weekStart == other.weekStart);
+
+  HabitRule startingOn(Day day, {int? weekStart}) => HabitRule(
+    from: day,
+    kind: kind,
+    goal: goal,
+    step: step,
+    unit: unit,
+    period: period,
+    schedule: schedule,
+    weekStart: weekStart ?? this.weekStart,
+  );
 }
+
+/// Days a habit is stopped: [from] is the first, and it is back on [until].
+typedef Pause = ({Day from, Day until});
+
+/// Why a day was skipped. Stored by name, so never rename a value.
+enum SkipReason { sick, travel, rest, other }
 
 class Habit {
   Habit({
@@ -44,6 +106,7 @@ class Habit {
     required this.name,
     required this.firstDay,
     required List<HabitRule> rules,
+    this.pauses = const [],
     this.archived = false,
   }) : assert(rules.isNotEmpty),
        rules = [...rules]..sort((a, b) => a.from.number - b.from.number);
@@ -56,70 +119,34 @@ class Habit {
 
   /// Oldest first, never empty.
   final List<HabitRule> rules;
+  final List<Pause> pauses;
   final bool archived;
 
   HabitRule ruleOn(Day day) =>
       rules.lastWhere((r) => r.from <= day, orElse: () => rules.first);
 
   HabitRule get currentRule => rules.last;
+
+  /// The pause that covers [day], if there is one.
+  Pause? pauseOn(Day day) =>
+      pauses.where((p) => p.from <= day && day < p.until).firstOrNull;
 }
 
 /// Everything logged for one habit on one day, added up.
 class DayTotal {
-  const DayTotal({this.total = Amount.zero, this.logs = 0});
+  const DayTotal({
+    this.total = Amount.zero,
+    this.logs = 0,
+    this.last = Amount.zero,
+    this.skip,
+  });
 
   static const nothing = DayTotal();
 
   final Amount total;
   final int logs;
-}
 
-enum DayState {
-  /// Before the habit's first day.
-  notStarted,
-
-  /// Today, with nothing logged yet. Today is never shown as missed.
-  open,
-  partlyDone,
-  done,
-  missed,
-  future,
-}
-
-DayState judge(Habit habit, Day day, DayTotal log, {required Day today}) {
-  if (day > today) return DayState.future;
-  final rule = habit.ruleOn(day);
-  final done = rule.kind == HabitKind.yesNo
-      ? log.logs > 0
-      : log.logs > 0 && log.total >= rule.goal;
-  if (done) return DayState.done;
-  if (log.logs > 0) return DayState.partlyDone;
-  if (day < habit.firstDay) return DayState.notStarted;
-  return day == today ? DayState.open : DayState.missed;
-}
-
-/// "24 of the last 30 days": the plain count shown on a habit's page.
-typedef PlainCount = ({int done, int of});
-
-/// Counts the 30 days up to today, or fewer for a newer habit.
-///
-/// Today joins the count once it is done, and becomes a miss only after it
-/// ends.
-PlainCount countRecent(
-  Habit habit,
-  Map<Day, DayTotal> logs, {
-  required Day today,
-  int window = 30,
-}) {
-  DayState stateOf(Day day) =>
-      judge(habit, day, logs[day] ?? DayTotal.nothing, today: today);
-
-  final last = stateOf(today) == DayState.done ? today : today - 1;
-  var done = 0;
-  var of = 0;
-  for (var day = last; day > last - window && day >= habit.firstDay; day -= 1) {
-    of++;
-    if (stateOf(day) == DayState.done) done++;
-  }
-  return (done: done, of: of);
+  /// The newest log, which is the day's value on a "just track" habit.
+  final Amount last;
+  final SkipReason? skip;
 }

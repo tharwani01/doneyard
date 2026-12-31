@@ -49,7 +49,8 @@ class AmountFormat {
   String formatForEditing(Amount amount) =>
       format(amount).replaceAll(_symbols.GROUP_SEP, '');
 
-  ParsedAmount parse(String input) {
+  /// Zero is refused unless [allowZero] is set.
+  ParsedAmount parse(String input, {bool allowZero = false}) {
     var text = _toAsciiDigits(input)
         .replaceAll('\u066B', '.') // Arabic decimal separator
         .replaceAll('\u066C', '') // Arabic thousands separator
@@ -86,7 +87,7 @@ class AmountFormat {
       (significant.isEmpty ? 0 : int.parse(significant)) * 1000 +
           (fraction.isEmpty ? 0 : int.parse(fraction.padRight(3, '0'))),
     );
-    if (value.thousandths == 0) {
+    if (value.thousandths == 0 && !allowZero) {
       return (amount: null, error: AmountError.notPositive);
     }
     if (value > Amount.max) return (amount: null, error: AmountError.tooLarge);

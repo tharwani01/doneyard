@@ -98,6 +98,40 @@ void main() {
     await shoot(tester, 'settings');
   });
 
+  appTest('every kind of habit', (tester, bench) async {
+    await fillEveryKind(bench);
+    await tester.openApp(bench, pixelRatio: 2);
+    await tester.tap(find.textContaining('Not due today'));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'today-kinds');
+    for (final (name, file) in [
+      ('Gym', 'habit-days'),
+      ('Call family', 'habit-week'),
+      ('Coffee', 'habit-limit'),
+      ('Nail biting', 'habit-quit'),
+      ('Weight', 'habit-track'),
+    ]) {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      await shoot(tester, file);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    await tester.longPress(tickOf('Coffee'));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'day-limit');
+  });
+
+  appTest('schedule', (tester, bench) async {
+    await fillEveryKind(bench);
+    await tester.openApp(bench, pixelRatio: 2);
+    await tester.tap(find.text('Gym'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'schedule');
+  });
+
   appTest('large text', (tester, bench) async {
     await _fill(bench);
     await tester.openApp(bench, pixelRatio: 2, textScale: 2);

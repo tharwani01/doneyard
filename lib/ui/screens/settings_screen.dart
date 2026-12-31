@@ -99,6 +99,39 @@ class SettingsScreen extends StatelessWidget {
           ),
           onTap: () => unawaited(_pickDayEnd(context, settings.dayEndMinutes)),
         ),
+        title(l10n.weekStarts),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Look.pageMargin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: Look.gap,
+                children: [
+                  for (final day in {
+                    DateTime.monday,
+                    DateTime.saturday,
+                    DateTime.sunday,
+                    settings.weekStart,
+                  })
+                    ChoiceChip(
+                      label: Text(Formats.of(context).fullWeekday(day)),
+                      selected: settings.weekStart == day,
+                      onSelected: (_) => unawaited(
+                        save(context, () => repository.setWeekStart(day)),
+                      ),
+                    ),
+                ],
+              ),
+              Text(
+                l10n.weekStartsSub,
+                style: context.text.small.copyWith(
+                  color: context.colours.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
         title(l10n.theme),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Look.pageMargin),

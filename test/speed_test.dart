@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/harness.dart';
+import 'support/bench.dart';
 
 void main() {
   test('E6 the Today list loads fast with 200 habits and 10 years', () async {
@@ -23,7 +23,8 @@ void main() {
         .first;
     watch.stop();
     expect(list, hasLength(200));
-    expect(list.first.days, hasLength(7));
+    // A week of days, and the two weeks before that they can depend on.
+    expect(list.first.days, hasLength(20));
     expect(list.first.habit.firstDay, bench.day - 3649);
     // About 10 ms on a laptop. A missing index makes it many times slower.
     expect(watch.elapsedMilliseconds, lessThan(150));

@@ -1,39 +1,11 @@
-import 'package:doneyard/data/database.dart';
-import 'package:doneyard/data/repository.dart';
-import 'package:doneyard/domain/day.dart';
 import 'package:doneyard/ui/app.dart';
 import 'package:doneyard/ui/widgets/tick_space.dart';
-import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A repository on an empty in-memory database, with a clock tests can move.
-class Bench {
-  Bench([DateTime? now]) : now = now ?? DateTime(2026, 12, 30, 10) {
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  }
+import 'bench.dart';
 
-  DateTime now;
-  final db = AppDatabase(
-    DatabaseConnection(
-      NativeDatabase.memory(),
-      closeStreamsSynchronously: true,
-    ),
-  );
-  late final repository = HabitRepository(db, clock: () => now);
-
-  /// The calendar day of [now].
-  Day get day => Day.of(now.year, now.month, now.day);
-
-  Future<List<LogRow>> liveLogs() =>
-      (db.select(db.logs)..where((t) => t.deletedAt.isNull())).get();
-
-  Future<HabitWithDays> habit(String id, {int days = 30}) async =>
-      (await repository
-          .watchHabit(id, first: day - days, last: day + 1)
-          .first)!;
-}
+export 'bench.dart';
 
 extension AppTester on WidgetTester {
   Future<void> openApp(

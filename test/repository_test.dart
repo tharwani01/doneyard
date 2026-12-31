@@ -2,9 +2,10 @@ import 'package:doneyard/data/repository.dart';
 import 'package:doneyard/domain/amount.dart';
 import 'package:doneyard/domain/day.dart';
 import 'package:doneyard/domain/habit.dart';
+import 'package:doneyard/domain/history.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/harness.dart';
+import 'support/bench.dart';
 
 void main() {
   late Bench bench;
@@ -19,13 +20,13 @@ void main() {
   tearDown(() => bench.db.close());
 
   Future<DayState> stateOn(String id, Day day) async {
-    final item = await bench.habit(id, days: 500);
-    return judge(item.habit, day, item.on(day), today: today);
+    final item = await bench.habit(id);
+    return item.stateOn(day, today: today);
   }
 
-  Future<PlainCount> count(String id) async {
-    final item = await bench.habit(id);
-    return countRecent(item.habit, item.days, today: today);
+  Future<({int done, int of})> count(String id) async {
+    final count = (await bench.habit(id)).count(today: today);
+    return (done: count.done, of: count.of);
   }
 
   group('1 Quick add', () {
@@ -243,10 +244,7 @@ void main() {
       await repo.addAmount(id, today, const Amount.whole(3));
       await repo.setNote(id, today, 'Hot day');
       await repo.deleteHabit(id);
-      expect(
-        await repo.watchHabit(id, first: today, last: today).first,
-        isNull,
-      );
+      expect(await repo.watchHabit(id).first, isNull);
       await repo.restoreHabit(id);
       final item = await bench.habit(id);
       expect(item.habit.currentRule.unit, 'glasses');
@@ -314,8 +312,8 @@ void main() {
 
     test('9.2 every record has its own id and an edit time', () async {
       final id = await repo.addHabit('Water', kind: HabitKind.amount);
-      final a = await repo.addAmount(id, today, Amount.one);
-      final b = await repo.addAmount(id, today, Amount.one);
+      final a = (await repo.addAmount(id, today, Amount.one)).id;
+      final b = (await repo.addAmount(id, today, Amount.one)).id;
       bench.now = bench.now.add(const Duration(minutes: 5));
       await repo.removeLog(b);
       final logs = {

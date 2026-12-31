@@ -5,8 +5,20 @@ in `lib/ui/theme.dart`.
 
 - **The bloom means done.** A circle opens into six petals when a habit is done.
   Only the headline number and the app icon share that shape.
-- **Colour is never the only clue.** Done is a bloom, partly done is a ring,
-  missed is a small dot, and days before the habit started are plain.
+- **Colour is never the only clue.** Every kind of day has its own shape:
+
+  | Day | Shape |
+  | --- | --- |
+  | Done, or within a limit | Bloom |
+  | Partly done | Part of a ring |
+  | Missed | Small open dot |
+  | Logged towards a week, a month or no goal | Small filled dot |
+  | Done on a rest day | Outline of a bloom |
+  | Skipped or paused | Striped circle |
+  | Over a limit, or a slip | Orange square |
+  | A limit with nothing logged | Question mark |
+  | Rest day, or before the habit began | Plain number |
+
 - **Today is never shown as missed**, because it is not over.
 - **Things move only in answer to a touch**, and not at all when the phone asks
   for less motion.
