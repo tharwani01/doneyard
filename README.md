@@ -25,6 +25,18 @@ offline, and it has no account, no ads and no internet permission.
 Rules 3 and 4 describe features that are still to come. The
 [changelog](CHANGELOG.md) lists what works today.
 
+## Not every habit is daily
+
+<p>
+  <img src="docs/screens/today-kinds.png" width="24%" alt="Today with weekday, weekly, limit, quit and tracked habits">
+  <img src="docs/screens/habit-days.png" width="24%" alt="Gym on Monday, Wednesday and Friday: 11 of 12 days">
+  <img src="docs/screens/habit-limit.png" width="24%" alt="Coffee, at most 2 cups a day: 18 of the last 30 days">
+  <img src="docs/screens/habit-track.png" width="24%" alt="Weight with a chart and no goal">
+</p>
+
+[How days are counted](docs/counting.md) covers rest days, skips, pauses, limits
+and weeks.
+
 ## Build it
 
 You need Flutter 3.50 or newer and the Android SDK.
@@ -48,7 +60,7 @@ not on the list in `android/app/build.gradle.kts`.
 | `lib/data` | The database, and the one class that reads and writes it |
 | `lib/ui` | Screens and widgets. `theme.dart` holds every colour and size |
 | `test` | Tests, named after the numbers in the test plan |
-| `docs` | [How data is stored](docs/storage.md) and [design notes](docs/design.md) |
+| `docs` | [How days are counted](docs/counting.md), [how data is stored](docs/storage.md) and [design notes](docs/design.md) |
 
 ## Credits
 

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/repository.dart';
+import '../../domain/amount.dart';
 import '../../domain/day.dart';
 import '../../domain/habit.dart';
+import '../../domain/history.dart';
 import '../app_scope.dart';
+import '../describe.dart';
 import '../theme.dart';
 import '../widgets/live.dart';
 import '../widgets/tick_space.dart';
@@ -24,6 +26,9 @@ class _TodayScreenState extends State<TodayScreen> {
   /// An earlier day being looked at, or null to follow today.
   Day? _picked;
 
+  /// Whether the habits that are not due are shown too.
+  bool _showRest = false;
+
   @override
   Widget build(BuildContext context) {
     final today = context.app.today;
@@ -35,79 +40,144 @@ class _TodayScreenState extends State<TodayScreen> {
       keys: [today],
       open: () =>
           context.app.repository.watchHabits(first: today - 6, last: today),
-      builder: (context, habits) => habits.isEmpty
-          ? const _Welcome()
-          : CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Look.pageMargin,
-                    Look.sectionGap,
-                    Look.pageMargin,
-                    Look.sectionGap,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Header(
-                          habits: habits,
-                          day: day,
-                          today: today,
-                          onToday: () => setState(() => _picked = null),
-                        ),
-                        const SizedBox(height: Look.sectionGap),
-                        _WeekStrip(
-                          habits: habits,
-                          day: day,
-                          today: today,
-                          onPick: (d) =>
-                              setState(() => _picked = d == today ? null : d),
-                        ),
-                      ],
+      builder: (context, habits) {
+        if (habits.isEmpty) return const _Welcome();
+        final listed = [
+          for (final h in habits)
+            if (h.isListed(day, today: today)) h,
+        ];
+        final resting = [
+          for (final h in habits)
+            if (!h.isListed(day, today: today)) h,
+        ];
+        return CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                Look.pageMargin,
+                Look.sectionGap,
+                Look.pageMargin,
+                Look.sectionGap,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Header(
+                      habits: habits,
+                      day: day,
+                      today: today,
+                      onToday: () => setState(() => _picked = null),
                     ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Look.pageMargin,
-                    0,
-                    Look.pageMargin,
-                    Look.sectionGap * 2,
-                  ),
-                  sliver: SliverList.builder(
-                    itemCount: habits.length,
-                    itemBuilder: (context, i) => Padding(
-                      key: ValueKey(habits[i].habit.id),
-                      padding: const EdgeInsets.only(bottom: Look.rowGap),
-                      child: HabitRow(
-                        item: habits[i],
-                        day: day,
-                        today: today,
-                        corners: Look.rowCorners(i, habits.length),
-                      ),
+                    const SizedBox(height: Look.sectionGap),
+                    _WeekStrip(
+                      habits: habits,
+                      day: day,
+                      today: today,
+                      onPick: (d) =>
+                          setState(() => _picked = d == today ? null : d),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: Look.pageMargin),
+              sliver: _rows(listed, day, today),
+            ),
+            if (resting.isNotEmpty) ...[
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  Look.pageMargin,
+                  listed.isEmpty ? 0 : Look.pageMargin,
+                  Look.pageMargin,
+                  Look.gap,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: _RestToggle(
+                    label: day == today
+                        ? context.l10n.notDueToday(resting.length)
+                        : context.l10n.notDueThen(resting.length),
+                    open: _showRest,
+                    onTap: () => setState(() => _showRest = !_showRest),
+                  ),
+                ),
+              ),
+              if (_showRest)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Look.pageMargin,
+                  ),
+                  sliver: _rows(resting, day, today),
+                ),
+            ],
+            const SliverPadding(
+              padding: EdgeInsets.only(bottom: Look.sectionGap * 2),
+            ),
+          ],
+        );
+      },
     );
   }
+
+  Widget _rows(List<HabitHistory> habits, Day day, Day today) =>
+      SliverList.builder(
+        itemCount: habits.length,
+        itemBuilder: (context, i) => Padding(
+          key: ValueKey(habits[i].habit.id),
+          padding: const EdgeInsets.only(bottom: Look.rowGap),
+          child: HabitRow(
+            item: habits[i],
+            day: day,
+            today: today,
+            corners: Look.rowCorners(i, habits.length),
+          ),
+        ),
+      );
 }
 
-/// How many habits that had started by [day] are done, and how many there are.
+/// Opens and closes the habits that are not due, so they can still be ticked.
+class _RestToggle extends StatelessWidget {
+  const _RestToggle({
+    required this.label,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    expanded: open,
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: onTap,
+        iconAlignment: IconAlignment.end,
+        icon: Icon(
+          open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        ),
+        label: Text(label),
+      ),
+    ),
+  );
+}
+
+/// How many habits due on [day] are done, and how many were due. Weekly goals,
+/// limits and tracked numbers belong to no single day, so they are left out.
 ({int done, int total}) _progress(
-  List<HabitWithDays> habits,
+  List<HabitHistory> habits,
   Day day,
   Day today,
 ) {
   var done = 0;
   var total = 0;
   for (final item in habits) {
-    final state = judge(item.habit, day, item.on(day), today: today);
-    if (state == DayState.notStarted) continue;
+    if (!item.isTask(day, today: today)) continue;
     total++;
-    if (state == DayState.done) done++;
+    if (item.stateOn(day, today: today) == DayState.done) done++;
   }
   return (done: done, total: total);
 }
@@ -120,7 +190,7 @@ class _Header extends StatelessWidget {
     required this.onToday,
   });
 
-  final List<HabitWithDays> habits;
+  final List<HabitHistory> habits;
   final Day day;
   final Day today;
   final VoidCallback onToday;
@@ -187,7 +257,7 @@ class _WeekStrip extends StatelessWidget {
     required this.onPick,
   });
 
-  final List<HabitWithDays> habits;
+  final List<HabitHistory> habits;
   final Day day;
   final Day today;
   final ValueChanged<Day> onPick;
@@ -279,7 +349,7 @@ class HabitRow extends StatelessWidget {
     super.key,
   });
 
-  final HabitWithDays item;
+  final HabitHistory item;
   final BorderRadius corners;
   final Day day;
   final Day today;
@@ -294,12 +364,19 @@ class HabitRow extends StatelessWidget {
           await repository.toggle(habit.id, day);
           return;
         }
-        final id = await repository.addAmount(habit.id, day, rule.step);
+        final slip = rule.kind == HabitKind.quit;
+        final added = await repository.addAmount(
+          habit.id,
+          day,
+          slip ? Amount.one : rule.step,
+        );
         if (!context.mounted) return;
         offerUndo(
           context,
-          context.l10n.addedTo(rule.show(context, rule.step), habit.name),
-          () => repository.removeLog(id),
+          slip
+              ? context.l10n.slipLogged(habit.name)
+              : context.l10n.addedTo(rule.show(context, rule.step), habit.name),
+          () => repository.undoAdd(habit.id, day, added),
         );
       }),
     );
@@ -308,7 +385,6 @@ class HabitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final habit = item.habit;
-    final log = item.on(day);
     void details() => unawaited(showDaySheet(context, habit.id, day));
     return Material(
       color: context.marks.card,
@@ -346,7 +422,7 @@ class HabitRow extends StatelessWidget {
                             style: context.text.habitName,
                           ),
                           Text(
-                            _subtitle(context, log),
+                            describeRow(context, item, day, today: today),
                             style: context.text.small.copyWith(
                               color: context.colours.onSurfaceVariant,
                             ),
@@ -361,26 +437,19 @@ class HabitRow extends StatelessWidget {
             SizedBox(
               width: Look.tickWidth,
               child: TickSpace(
-                habit: habit,
+                history: item,
                 day: day,
                 today: today,
-                log: log,
-                onTap: () => _tap(context),
+                // A number has to be typed, so tapping opens the day.
+                onTap: habit.ruleOn(day).kind == HabitKind.track
+                    ? details
+                    : () => _tap(context),
                 onHold: details,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  String _subtitle(BuildContext context, DayTotal log) {
-    final rule = item.habit.ruleOn(day);
-    if (!rule.kind.hasAmount) return context.l10n.everyDay;
-    return context.l10n.progressOf(
-      Formats.of(context).amounts.format(log.total),
-      rule.show(context, rule.goal),
     );
   }
 }

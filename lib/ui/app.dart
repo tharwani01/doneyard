@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,6 +73,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+
+  /// The first time the app opens, weeks start as they do where the phone is.
+  /// This waits for the date formats, which load with the first screen.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final (:repository, :settings, today: _) = context.app;
+    if (settings.hasWeekStart) return;
+    unawaited(
+      repository.chooseFirstWeekStart(
+        Formats.phoneFirstWeekday(View.of(context).platformDispatcher.locale),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

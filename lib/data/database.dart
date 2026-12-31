@@ -50,11 +50,26 @@ class HabitRules extends Table with Record {
   IntColumn get step => integer()();
   TextColumn get unit => text().withDefault(const Constant(''))();
 
-  /// Sprint 2 fills these in: a goal can be per day, week or month, and a
-  /// schedule can be chosen weekdays, X times a week or every N days.
+  /// The stretch of days [goal] covers, and which days are due. The values
+  /// are written by lib/domain/schedule.dart.
   TextColumn get period => text().withDefault(const Constant('day'))();
   TextColumn get schedule => text().withDefault(const Constant('daily'))();
   TextColumn get scheduleData => text().nullable()();
+
+  /// Monday is 1. Kept with the rule, so finished weeks never move.
+  IntColumn get weekStart => integer().withDefault(const Constant(1))();
+}
+
+/// Days a habit is stopped. Ending a pause early moves [untilDay], and a
+/// pause that ends on the day it began covers nothing.
+@DataClassName('PauseRow')
+@TableIndex(name: 'pauses_by_habit', columns: {#habitId, #fromDay})
+class Pauses extends Table with Record {
+  TextColumn get habitId => text().references(Habits, #id)();
+  IntColumn get fromDay => integer()();
+
+  /// The first day it is back.
+  IntColumn get untilDay => integer()();
 }
 
 /// One tick, or one amount. Several a day are normal.
@@ -84,7 +99,7 @@ class Logs extends Table with Record {
   IntColumn get deletedAt => integer().nullable()();
 }
 
-/// What is true of a whole day: its note, and later a skip or a run repair.
+/// What is true of a whole day: its note or skip, and later a run repair.
 @DataClassName('DayRow')
 @TableIndex(name: 'days_by_habit', columns: {#habitId, #day}, unique: true)
 class HabitDays extends Table with Record {
@@ -153,6 +168,7 @@ class Settings extends Table {
   tables: [
     Habits,
     HabitRules,
+    Pauses,
     Logs,
     HabitDays,
     Questions,
@@ -189,10 +205,17 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(habitRules, habitRules.weekStart);
+        await m.createTable(pauses);
+        await m.create(pausesByHabit);
+      }
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }

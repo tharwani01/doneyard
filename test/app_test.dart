@@ -56,12 +56,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Amount'));
       await tester.pumpAndSettle();
-      await tester.enterText(field('Goal for each day'), '-8');
+      await tester.enterText(field('Goal'), '-8');
+      await tester.ensureVisible(find.text('Add habit'));
       await tester.tap(find.text('Add habit'));
       await tester.pumpAndSettle();
       expect(find.text('Use a number above zero.'), findsOneWidget);
-      await tester.enterText(field('Goal for each day'), '8');
+      await tester.enterText(field('Goal'), '8');
       await tester.enterText(field('Unit'), 'glasses');
+      await tester.ensureVisible(find.text('Add habit'));
       await tester.tap(find.text('Add habit'));
       await tester.pumpAndSettle();
       expect(find.text('0 of 8 glasses'), findsOneWidget);
@@ -163,6 +165,8 @@ void main() {
       await tester.tap(find.text('Mark done'));
       await tester.pumpAndSettle();
       expect((await bench.liveLogs()).single.day, (bench.day - 15).number);
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
       expect(find.text('of 15 days'), findsOneWidget);
     });
   });
@@ -346,6 +350,7 @@ void main() {
       final old = await bench.repository.addHabit('Read');
       await bench.repository.toggle(old, bench.day - 5);
       await bench.repository.setNote(old, bench.day - 5, 'A note to read');
+      await fillEveryKind(bench);
     }
 
     /// Visits every screen. Any overflow fails the test by itself.
@@ -371,7 +376,7 @@ void main() {
       await tester.pumpAndSettle();
       final read = tester.element(find.byType(NavigationBar));
       final habits = await bench.db.select(bench.db.habits).get();
-      openHabit(read, habits.last.id);
+      openHabit(read, habits.firstWhere((h) => h.name == 'Read').id);
       await tester.pumpAndSettle();
       for (var i = 0; i < 8; i++) {
         await tester.drag(find.byType(ListView).last, const Offset(0, -300));

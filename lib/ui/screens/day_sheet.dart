@@ -6,11 +6,13 @@ import '../../data/repository.dart';
 import '../../domain/amount.dart';
 import '../../domain/day.dart';
 import '../../domain/habit.dart';
+import '../../domain/history.dart';
+import '../../domain/schedule.dart';
 import '../app_scope.dart';
+import '../describe.dart';
 import '../theme.dart';
 import '../widgets/entry_field.dart';
 import '../widgets/live.dart';
-import '../widgets/tick_space.dart';
 import 'edit_habit_screen.dart';
 
 /// Opens everything about one habit on one day: its logs and its note.
@@ -58,8 +60,15 @@ class _DaySheetState extends State<_DaySheet> {
     if (mounted) Navigator.pop(context);
   });
 
+  /// Logs one slip, or that there was nothing: no coffee, or no slips.
+  Future<void> _addPlain(Amount amount) => save(context, () async {
+    await context.app.repository.addAmount(_habit.id, widget.day, amount);
+    if (mounted) Navigator.pop(context);
+  });
+
   Future<void> _add() async {
-    final parsed = Formats.of(context).amounts.parse(_amount.text);
+    final parsed = Formats.of(context).amounts
+        .parse(_amount.text, allowZero: _rule.kind == HabitKind.track);
     setState(() => _amountError = parsed.error);
     final amount = parsed.amount;
     if (amount == null) return;
@@ -84,12 +93,10 @@ class _DaySheetState extends State<_DaySheet> {
     final l10n = context.l10n;
     final details = widget.details;
     final rule = _rule;
-    final state = judge(
-      _habit,
-      widget.day,
-      details.total,
-      today: context.app.today,
-    );
+    final today = context.app.today;
+    final state = details.history.stateOn(widget.day, today: today);
+    final period = details.history.periodOn(widget.day);
+    final blank = details.logs.isEmpty;
     final muted = context.text.bodyLarge!.copyWith(
       color: context.colours.onSurfaceVariant,
     );
@@ -115,25 +122,42 @@ class _DaySheetState extends State<_DaySheet> {
           Text(
             l10n.dayLabel(
               Formats.of(context).longDay(widget.day),
-              describeDay(context, rule, state, details.total),
+              describeDay(context, details.history, widget.day, today: today),
             ),
             style: muted,
           ),
+          if (period != null)
+            Text(describePeriod(context, period, today: today), style: muted),
           const SizedBox(height: Look.pageMargin),
           if (rule.kind == HabitKind.yesNo)
-            state == DayState.done
+            details.logs.isNotEmpty
                 ? OutlinedButton(onPressed: _toggle, child: Text(l10n.undoDone))
                 : FilledButton(onPressed: _toggle, child: Text(l10n.markDone))
-          else ...[
+          else if (rule.kind == HabitKind.quit) ...[
+            if (blank) ...[
+              OutlinedButton(
+                onPressed: () => _addPlain(Amount.zero),
+                child: Text(l10n.noSlipsThatDay),
+              ),
+              const SizedBox(height: Look.gap),
+            ],
+            OutlinedButton(
+              onPressed: () => _addPlain(Amount.one),
+              child: Text(l10n.logSlip),
+            ),
+          ] else ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: EntryField(
                     controller: _amount,
-                    label: rule.kind == HabitKind.time
-                        ? l10n.addAmountMinutes
-                        : l10n.addAmount,
+                    label: switch (rule.kind) {
+                      HabitKind.time => l10n.addAmountMinutes,
+                      HabitKind.track when rule.unit.isEmpty => l10n.valueLabel,
+                      HabitKind.track => l10n.valueWithUnit(rule.unit),
+                      _ => l10n.addAmount,
+                    },
                     number: true,
                     error: switch (_amountError) {
                       final error? => amountErrorText(l10n, error),
@@ -145,12 +169,26 @@ class _DaySheetState extends State<_DaySheet> {
                 const SizedBox(width: Look.gap),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: FilledButton(onPressed: _add, child: Text(l10n.add)),
+                  child: FilledButton(
+                    onPressed: _add,
+                    child: Text(
+                      rule.kind == HabitKind.track ? l10n.log : l10n.add,
+                    ),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: Look.gap),
-            Text(l10n.goalLine(rule.show(context, rule.goal)), style: muted),
+            if (rule.kind == HabitKind.limit && blank) ...[
+              const SizedBox(height: Look.gap),
+              OutlinedButton(
+                onPressed: () => _addPlain(Amount.zero),
+                child: Text(l10n.noneThatDay),
+              ),
+            ],
+            if (_goalLine(context, rule) case final line?) ...[
+              const SizedBox(height: Look.gap),
+              Text(line, style: muted),
+            ],
           ],
           if (details.logs.isNotEmpty || _removed != null) ...[
             const SizedBox(height: Look.sectionGap),
@@ -161,7 +199,11 @@ class _DaySheetState extends State<_DaySheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.removedLog(rule.show(context, log.amount)),
+                      l10n.removedLog(
+                        rule.kind == HabitKind.quit
+                            ? l10n.slip
+                            : rule.show(context, log.amount),
+                      ),
                       style: muted,
                     ),
                   ),
@@ -171,6 +213,14 @@ class _DaySheetState extends State<_DaySheet> {
                   ),
                 ],
               ),
+          ],
+          if (_canSkip(rule, state)) ...[
+            const SizedBox(height: Look.sectionGap),
+            _SkipChoice(
+              habitId: _habit.id,
+              day: widget.day,
+              chosen: details.total.skip,
+            ),
           ],
           const SizedBox(height: Look.sectionGap),
           _NoteField(
@@ -188,6 +238,26 @@ class _DaySheetState extends State<_DaySheet> {
     );
   }
 
+  String? _goalLine(BuildContext context, HabitRule rule) {
+    final goal = rule.show(context, rule.goal);
+    return switch (rule.kind) {
+      HabitKind.track => null,
+      HabitKind.limit => context.l10n.atMostADay(goal),
+      _ => switch (rule.period) {
+        GoalPeriod.day => context.l10n.goalLine(goal),
+        GoalPeriod.week => context.l10n.goalWeekLine(goal),
+        GoalPeriod.month => context.l10n.goalMonthLine(goal),
+      },
+    };
+  }
+
+  /// A day that is done has nothing to skip.
+  bool _canSkip(HabitRule rule, DayState state) =>
+      rule.kind != HabitKind.quit &&
+      rule.kind != HabitKind.track &&
+      state != DayState.done &&
+      state != DayState.extra;
+
   Widget _logRow(LogEntry log) {
     final formats = Formats.of(context);
     final time = formats.time(log.loggedAt);
@@ -203,13 +273,18 @@ class _DaySheetState extends State<_DaySheet> {
     final when = sameDay
         ? time
         : context.l10n.addedLater(formats.shortDay(date), time);
-    if (!_rule.kind.hasAmount) {
+    if (_rule.kind == HabitKind.yesNo) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(when, style: context.text.bodyLarge),
       );
     }
-    final amount = _rule.show(context, log.amount);
+    final nothing = log.amount == Amount.zero;
+    final amount = switch (_rule.kind) {
+      HabitKind.quit => nothing ? context.l10n.none : context.l10n.slip,
+      HabitKind.limit when nothing => context.l10n.none,
+      _ => _rule.show(context, log.amount),
+    };
     return Row(
       children: [
         Expanded(child: Text(when, style: context.text.bodyLarge)),
@@ -229,6 +304,54 @@ class _DaySheetState extends State<_DaySheet> {
       ],
     );
   }
+}
+
+/// Why the day is skipped. Tapping the chosen reason takes the skip away.
+class _SkipChoice extends StatelessWidget {
+  const _SkipChoice({
+    required this.habitId,
+    required this.day,
+    required this.chosen,
+  });
+
+  final String habitId;
+  final Day day;
+  final SkipReason? chosen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(context.l10n.skipDay, style: context.text.sectionTitle),
+      const SizedBox(height: Look.gap),
+      Wrap(
+        spacing: Look.gap,
+        children: [
+          for (final reason in SkipReason.values)
+            ChoiceChip(
+              label: Text(skipReasonText(context, reason)),
+              selected: chosen == reason,
+              onSelected: (on) => unawaited(
+                save(
+                  context,
+                  () => context.app.repository.setSkip(
+                    habitId,
+                    day,
+                    on ? reason : null,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      Text(
+        context.l10n.skipHelp,
+        style: context.text.small.copyWith(
+          color: context.colours.onSurfaceVariant,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Saves the note shortly after typing stops, and when the sheet closes.

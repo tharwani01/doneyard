@@ -39,8 +39,6 @@
   "kindYesNoHelp": "One tap marks the day done.",
   "kindAmountHelp": "Each tap adds a step, such as one glass.",
   "kindTimeHelp": "Each tap adds some minutes.",
-  "dailyGoal": "Goal for each day",
-  "dailyGoalMinutes": "Goal for each day, in minutes",
   "stepLabel": "Added with each tap",
   "stepLabelMinutes": "Minutes added with each tap",
   "unit": "Unit",
@@ -335,5 +333,535 @@
         "type": "String"
       }
     }
-  }
+  },
+  "kindLimit": "Limit",
+  "kindQuit": "Quit",
+  "kindTrack": "Just track",
+  "kindLimitHelp": "Stay under a number, such as 2 coffees. A day with nothing logged is never a success.",
+  "kindQuitHelp": "Log slips and see the time since the last one.",
+  "kindTrackHelp": "Log a number, such as weight or mood. No goal, never done or missed.",
+  "goalLabel": "Goal",
+  "goalLabelMinutes": "Goal, in minutes",
+  "limitLabel": "At most, each day",
+  "goalFor": "How long do you have for the goal?",
+  "aDay": "A day",
+  "aWeek": "A week",
+  "aMonth": "A month",
+  "when": "When?",
+  "schedDays": "Chosen days",
+  "schedWeek": "Times a week",
+  "schedMonth": "Times a month",
+  "schedEvery": "Every few days",
+  "schedMonthDay": "Day of the month",
+  "timesWeekHelp": "Any days you like, inside one calendar week.",
+  "timesMonthHelp": "Any days you like, inside one calendar month.",
+  "everyLabel": "Days from one time to the next",
+  "monthDayLabel": "Day of the month",
+  "monthDayHelp": "Shorter months use their last day.",
+  "countFrom": "Count from",
+  "fromStart": "The start date",
+  "fromLast": "The last time done",
+  "fromStartHelp": "The dates stay fixed, even when you are late.",
+  "fromLastHelp": "The next date moves when you are early or late.",
+  "startsOn": "Starts on {date}",
+  "@startsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDays": "Pick at least one day.",
+  "errWhole": "Use a whole number from {least} to {most}.",
+  "@errWhole": {
+    "placeholders": {
+      "least": {
+        "type": "int"
+      },
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "timesAWeek": "{count, plural, =1{Once a week} other{{count} times a week}}",
+  "@timesAWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timesAMonth": "{count, plural, =1{Once a month} other{{count} times a month}}",
+  "@timesAMonth": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@everyDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyDaysFromLast": "{count, plural, =1{1 day after the last time} other{{count} days after the last time}}",
+  "@everyDaysFromLast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayOfMonth": "Day {day} of each month",
+  "@dayOfMonth": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "goalWhen": "{when}: {goal}",
+  "@goalWhen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAWeek": "{goal} a week",
+  "@goalAWeek": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAMonth": "{goal} a month",
+  "@goalAMonth": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "atMostADay": "At most {goal} a day",
+  "@atMostADay": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slipsOnly": "Log slips only",
+  "noGoal": "Just track, no goal",
+  "thisWeek": "{done} of {goal} this week",
+  "@thisWeek": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "thisMonth": "{done} of {goal} this month",
+  "@thisMonth": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "thisWeekDone": "{done} of {goal}, done this week",
+  "@thisWeekDone": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "thisMonthDone": "{done} of {goal}, done this month",
+  "@thisMonthDone": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWeek": "{done} of {goal} that week",
+  "@thatWeek": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "thatMonth": "{done} of {goal} that month",
+  "@thatMonth": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAndPeriod": "{day}, {period}",
+  "@dayAndPeriod": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "limitProgress": "{done} of at most {goal}",
+  "@limitProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "limitBlank": "Not logged, at most {goal}",
+  "@limitBlank": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "noSlips": "No slips logged",
+  "slipToday": "Slip logged today",
+  "sinceSlip": "{count, plural, =1{1 day since the last slip} other{{count} days since the last slip}}",
+  "@sinceSlip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingLogged": "Nothing logged yet",
+  "lastValue": "Last: {value}, {day}",
+  "@lastValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "slip": "Slip",
+  "log": "Log",
+  "slipLogged": "Slip logged for {habit}. The count starts again from here.",
+  "@slipLogged": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "notDueToday": "Not due today ({count})",
+  "@notDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notDueThen": "Not due that day ({count})",
+  "@notDueThen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nextDue": "Next on {day}",
+  "@nextDue": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "stateRest": "not due",
+  "stateNothing": "nothing logged",
+  "stateExtra": "extra, done on a day off",
+  "stateSkipped": "skipped, {reason}",
+  "@stateSkipped": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "statePaused": "paused",
+  "stateNotLogged": "not logged",
+  "stateWithin": "within the limit, {amount}",
+  "@stateWithin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stateOver": "over the limit, {amount}",
+  "@stateOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSlip": "slip",
+  "stateNoSlip": "no slips",
+  "stateLogged": "{amount} logged",
+  "@stateLogged": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "actionSlip": "log a slip",
+  "actionLog": "log a number",
+  "skipDay": "Skip this day",
+  "skipHelp": "A skipped day never counts as a miss.",
+  "reasonSick": "Sick",
+  "reasonTravel": "Travel",
+  "reasonRest": "Rest",
+  "reasonOther": "Other",
+  "noneThatDay": "None that day",
+  "noSlipsThatDay": "No slips that day",
+  "logSlip": "Log a slip",
+  "none": "None",
+  "valueLabel": "Number",
+  "valueWithUnit": "Number, in {unit}",
+  "@valueWithUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalWeekLine": "Goal: {goal} a week",
+  "@goalWeekLine": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalMonthLine": "Goal: {goal} a month",
+  "@goalMonthLine": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "pause": "Pause",
+  "startAgain": "Start again",
+  "pauseAll": "Pause all habits",
+  "startAll": "Start all habits again",
+  "pauseTitle": "Pause {habit}?",
+  "@pauseTitle": {
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseAllTitle": "Pause all habits?",
+  "pauseBody": "There are no misses until the date you choose.",
+  "until": "Until {day}",
+  "@until": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDate": "Pick a date",
+  "pausedUntil": "Paused until {day}",
+  "@pausedUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "ofLast12Weeks": "of the last 12 weeks",
+  "ofLast12Months": "of the last 12 months",
+  "ofLast12Times": "of the last 12 times",
+  "countOfWeeks": "{count, plural, =1{of 1 week} other{of {count} weeks}}",
+  "@countOfWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countOfMonths": "{count, plural, =1{of 1 month} other{of {count} months}}",
+  "@countOfMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countOfTimes": "{count, plural, =1{of 1 time} other{of {count} times}}",
+  "@countOfTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ofGoalWeek": "of {goal} this week",
+  "@ofGoalWeek": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "ofGoalMonth": "of {goal} this month",
+  "@ofGoalMonth": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "notLoggedCount": "{count, plural, =1{1 day not logged} other{{count} days not logged}}",
+  "@notLoggedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countBefore": "Before {day}: {done} {of}",
+  "@countBefore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "daysSinceSlip": "{count, plural, =1{day since the last slip} other{days since the last slip}}",
+  "@daysSinceSlip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysNoSlip": "{count, plural, =1{day, with no slip logged} other{days, with no slip logged}}",
+  "@daysNoSlip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "beforeSlip": "{count, plural, =1{Before that: 1 day} other{Before that: {count} days}}",
+  "@beforeSlip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "longestStretch": "{count, plural, =1{Longest: 1 day} other{Longest: {count} days}}",
+  "@longestStretch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitOnDay": "{unit}, {day}",
+  "@unitOnDay": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "trackEmpty": "Log a number to start the chart.",
+  "last90Days": "Last 90 days",
+  "chartRange": "From {low} to {high}",
+  "@chartRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "weekResult": "{done} of {goal}",
+  "@weekResult": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "keyDone": "Done",
+  "keyPartly": "Partly",
+  "keySkipped": "Skipped or paused",
+  "keyMissed": "Missed",
+  "keyExtra": "Extra",
+  "keyWithin": "Within limit",
+  "keyOver": "Over",
+  "keyNotLogged": "Not logged",
+  "keySlip": "Slip",
+  "keyNoSlip": "No slips",
+  "keyLogged": "Logged",
+  "weekStarts": "Week starts on",
+  "weekStartsSub": "Weekly goals follow this from the current week. Finished weeks keep their result."
 }

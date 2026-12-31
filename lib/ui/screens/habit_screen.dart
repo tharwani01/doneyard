@@ -3,14 +3,20 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/repository.dart';
+import '../../domain/amount.dart';
 import '../../domain/day.dart';
 import '../../domain/habit.dart';
+import '../../domain/history.dart';
+import '../../domain/schedule.dart';
 import '../app_scope.dart';
+import '../describe.dart';
 import '../theme.dart';
 import '../widgets/live.dart';
 import '../widgets/tick_space.dart';
+import '../widgets/value_chart.dart';
 import 'day_sheet.dart';
 import 'edit_habit_screen.dart';
+import 'pause_sheet.dart';
 
 void openHabit(BuildContext context, String id) => unawaited(
   Navigator.of(context)
@@ -64,16 +70,17 @@ class HabitScreen extends StatelessWidget {
     final (:repository, settings: _, :today) = context.app;
     return Live(
       keys: [today],
-      open: () => repository.watchHabit(id, first: today - 31, last: today),
+      open: () => repository.watchHabit(id),
       builder: (context, item) =>
           item == null ? const Scaffold() : _page(context, item, today),
     );
   }
 
-  Widget _page(BuildContext context, HabitWithDays item, Day today) {
+  Widget _page(BuildContext context, HabitHistory item, Day today) {
     final l10n = context.l10n;
     final habit = item.habit;
     final repository = context.app.repository;
+    final pause = habit.pauseOn(today);
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -104,27 +111,45 @@ class HabitScreen extends StatelessWidget {
               child: Text(habit.name, style: context.text.sheetTitle),
             ),
             const SizedBox(height: Look.pageMargin),
-            _Count(count: countRecent(habit, item.days, today: today)),
+            _Headline(history: item, today: today),
             const SizedBox(height: Look.gap),
             Text(
-              habit.currentRule.kind.hasAmount
-                  ? l10n.goalEveryDay(
-                      habit.currentRule.show(context, habit.currentRule.goal),
-                    )
-                  : l10n.everyDay,
+              habit.currentRule.describe(context),
               style: context.text.bodyLarge!.copyWith(
                 color: context.colours.onSurfaceVariant,
               ),
             ),
+            if (pause != null)
+              Text(
+                l10n.pausedUntil(Formats.of(context).longDay(pause.until)),
+                style: context.text.bodyLarge!.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             const SizedBox(height: Look.pageMargin),
             OutlinedButton(
               onPressed: () => unawaited(showDaySheet(context, id, today)),
               child: Text(l10n.openToday),
             ),
             const SizedBox(height: Look.sectionGap),
-            _Calendar(habitId: id),
+            if (habit.currentRule.kind == HabitKind.track) ...[
+              _Values(history: item, today: today),
+              const SizedBox(height: Look.sectionGap),
+            ],
+            _Calendar(history: item),
             const SizedBox(height: Look.sectionGap),
             _LatestNotes(habit: habit),
+            if (!habit.archived) ...[
+              OutlinedButton(
+                onPressed: () => unawaited(
+                  pause == null
+                      ? showPauseSheet(context, habit: habit)
+                      : save(context, () => repository.endPause(id)),
+                ),
+                child: Text(pause == null ? l10n.pause : l10n.startAgain),
+              ),
+              const SizedBox(height: Look.gap),
+            ],
             OutlinedButton(
               onPressed: () => unawaited(
                 save(context, () async {
@@ -156,15 +181,20 @@ class HabitScreen extends StatelessWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count({required this.count});
+/// The number a habit's page leads with, and the quiet lines that go with it.
+class _Headline extends StatelessWidget {
+  const _Headline({required this.history, required this.today});
 
-  final PlainCount count;
+  final HabitHistory history;
+  final Day today;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final (:done, :of) = count;
+    final (:number, :text, :notes) = switch (history.habit.currentRule.kind) {
+      HabitKind.quit => _slips(context),
+      HabitKind.track => _latest(context),
+      _ => _count(context),
+    };
     return MergeSemantics(
       child: Row(
         children: [
@@ -176,10 +206,9 @@ class _Count extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  of == 0 ? l10n.newCount : l10n.countBig(done),
+                  number,
                   style: context.text.bloomNumber.copyWith(
                     color: context.marks.onDone,
-                    fontSize: of == 0 ? 40 : null,
                   ),
                 ),
               ),
@@ -187,26 +216,163 @@ class _Count extends StatelessWidget {
           ),
           const SizedBox(width: Look.pageMargin),
           Expanded(
-            child: Text(
-              of == 0
-                  ? l10n.newCountSub
-                  : of == 30
-                  ? l10n.countOfLast30
-                  : l10n.countOfDays(of),
-              style: context.text.titleLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text, style: context.text.titleLarge),
+                for (final note in notes)
+                  Text(
+                    note,
+                    style: context.text.small.copyWith(
+                      color: context.colours.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  ({String number, String text, List<String> notes}) _count(
+    BuildContext context,
+  ) {
+    final l10n = context.l10n;
+    final count = history.count(today: today);
+    final period = history.periodOn(today);
+    final before = history.countBefore(today: today);
+    final notes = [
+      if (period != null && count.of > 0)
+        describePeriod(context, period, today: today),
+      if (count.notLogged > 0) l10n.notLoggedCount(count.notLogged),
+      if (before != null)
+        l10n.countBefore(
+          Formats.of(context).dayAndMonth(before.changed),
+          before.count.done,
+          _outOf(context, before.count),
+        ),
+    ];
+    if (count.of > 0) {
+      return (
+        number: l10n.countBig(count.done),
+        text: _outOf(context, count),
+        notes: notes,
+      );
+    }
+    if (period == null) {
+      return (number: l10n.newCount, text: l10n.newCountSub, notes: notes);
+    }
+    final (done, goal) = periodNumbers(context, period);
+    return (
+      number: done,
+      text: period.rule.judgedBy == GoalPeriod.week
+          ? l10n.ofGoalWeek(goal)
+          : l10n.ofGoalMonth(goal),
+      notes: notes,
+    );
+  }
+
+  String _outOf(BuildContext context, PlainCount count) {
+    final l10n = context.l10n;
+    return switch (count.unit) {
+      CountUnit.days =>
+        count.full ? l10n.countOfLast30 : l10n.countOfDays(count.of),
+      CountUnit.weeks =>
+        count.full ? l10n.ofLast12Weeks : l10n.countOfWeeks(count.of),
+      CountUnit.months =>
+        count.full ? l10n.ofLast12Months : l10n.countOfMonths(count.of),
+      CountUnit.times =>
+        count.full ? l10n.ofLast12Times : l10n.countOfTimes(count.of),
+    };
+  }
+
+  ({String number, String text, List<String> notes}) _slips(
+    BuildContext context,
+  ) {
+    final l10n = context.l10n;
+    final slips = history.slips(today: today);
+    final before = slips.before;
+    return (
+      number: l10n.countBig(slips.days),
+      text: slips.last == null
+          ? l10n.daysNoSlip(slips.days)
+          : l10n.daysSinceSlip(slips.days),
+      notes: [
+        if (before != null) l10n.beforeSlip(before),
+        if (before != null && slips.longest != before)
+          l10n.longestStretch(slips.longest),
+      ],
+    );
+  }
+
+  ({String number, String text, List<String> notes}) _latest(
+    BuildContext context,
+  ) {
+    final l10n = context.l10n;
+    final formats = Formats.of(context);
+    final last = history.values().lastOrNull;
+    if (last == null) {
+      return (number: l10n.newCount, text: l10n.trackEmpty, notes: const []);
+    }
+    final unit = history.habit.ruleOn(last.day).unit;
+    final day = formats.nearDay(last.day);
+    return (
+      number: formats.amounts.format(last.value),
+      text: unit.isEmpty ? day : l10n.unitOnDay(unit, day),
+      notes: const [],
+    );
+  }
+}
+
+/// The chart of a "just track" habit. Changing the unit starts a new chart.
+class _Values extends StatelessWidget {
+  const _Values({required this.history, required this.today});
+
+  static const _days = 90;
+
+  final HabitHistory history;
+  final Day today;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final habit = history.habit;
+    final rule = habit.currentRule;
+    final values = [
+      for (final v in history.values())
+        if (v.day > today - _days && habit.ruleOn(v.day).unit == rule.unit) v,
+    ];
+    if (values.isEmpty) return const SizedBox.shrink();
+    final sorted = [for (final v in values) v.value.thousandths]..sort();
+    final range = l10n.chartRange(
+      rule.show(context, Amount(sorted.first)),
+      rule.show(context, Amount(sorted.last)),
+    );
+    final muted = context.text.small.copyWith(
+      color: context.colours.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.last90Days, style: context.text.sectionTitle),
+        ValueChart(
+          values: values,
+          first: today - _days + 1,
+          last: today,
+          label: l10n.last90Days,
+        ),
+        Text(range, style: muted),
+      ],
+    );
+  }
 }
 
 /// A month at a time. Any day up to today opens its details.
 class _Calendar extends StatefulWidget {
-  const _Calendar({required this.habitId});
+  const _Calendar({required this.history});
 
-  final String habitId;
+  final HabitHistory history;
 
   @override
   State<_Calendar> createState() => _CalendarState();
@@ -233,20 +399,20 @@ class _CalendarState extends State<_Calendar> {
     );
     await showDaySheet(
       context,
-      widget.habitId,
+      widget.history.habit.id,
       Day.of(picked.year, picked.month, picked.day),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final (:repository, settings: _, :today) = context.app;
+    final (repository: _, :settings, :today) = context.app;
     final l10n = context.l10n;
     final formats = Formats.of(context);
     final now = today.date;
     final first = Day.of(now.year, now.month - _back, 1);
     final last = Day.of(now.year, now.month - _back + 1, 1) - 1;
-    final blanks = (first.date.weekday - formats.firstWeekday + 7) % 7;
+    final blanks = first.number - first.weekStart(settings.weekStart).number;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -300,14 +466,9 @@ class _CalendarState extends State<_Calendar> {
           ),
         ),
         const SizedBox(height: 4),
-        Live(
-          keys: [first, last],
-          open: () =>
-              repository.watchHabit(widget.habitId, first: first, last: last),
-          builder: (context, item) => item == null
-              ? const SizedBox.shrink()
-              : _grid(item, first, last, blanks, today),
-        ),
+        _grid(widget.history, first, last, blanks, today),
+        const SizedBox(height: Look.gap),
+        _Key(rule: widget.history.habit.currentRule),
         const SizedBox(height: Look.gap),
         Text(
           l10n.tapToFix,
@@ -319,11 +480,11 @@ class _CalendarState extends State<_Calendar> {
     );
   }
 
-  Widget _grid(HabitWithDays item, Day first, Day last, int blanks, Day today) {
+  Widget _grid(HabitHistory item, Day first, Day last, int blanks, Day today) {
     final days = last.number - first.number + 1;
     return Column(
       children: [
-        for (var start = -blanks; start < days; start += 7)
+        for (var start = -blanks; start < days; start += 7) ...[
           Row(
             children: [
               for (var i = start; i < start + 7; i++)
@@ -334,14 +495,53 @@ class _CalendarState extends State<_Calendar> {
                 ),
             ],
           ),
+          ?_weekResult(item, first + (start < 0 ? 0 : start), today),
+        ],
       ],
     );
   }
 
-  Widget _cell(HabitWithDays item, Day day, Day today) {
+  /// "1 of 2" under a week, for habits that are judged by the week.
+  Widget? _weekResult(HabitHistory item, Day day, Day today) {
+    if (day > today) return null;
+    final period = item.periodOn(day);
+    if (period == null ||
+        period.rule.judgedBy != GoalPeriod.week ||
+        period.last < item.habit.firstDay) {
+      return null;
+    }
+    final (done, goal) = periodNumbers(context, period);
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Padding(
+        padding: const EdgeInsets.only(right: Look.gap, bottom: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (period.met)
+              Icon(
+                Icons.check_rounded,
+                size: 18,
+                color: context.colours.primary,
+              ),
+            Flexible(
+              child: Text(
+                context.l10n.weekResult(done, goal),
+                style: context.text.small.copyWith(
+                  color: context.colours.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(HabitHistory item, Day day, Day today) {
     final habit = item.habit;
     final log = item.on(day);
-    final state = judge(habit, day, log, today: today);
+    final state = item.stateOn(day, today: today);
     final rule = habit.ruleOn(day);
     final open = state == DayState.future
         ? null
@@ -351,7 +551,7 @@ class _CalendarState extends State<_Calendar> {
       enabled: open != null,
       label: context.l10n.dayLabel(
         Formats.of(context).longDay(day),
-        describeDay(context, rule, state, log),
+        describeDay(context, item, day, today: today),
       ),
       onTap: open,
       excludeSemantics: true,
@@ -368,6 +568,58 @@ class _CalendarState extends State<_Calendar> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What the shapes in the calendar mean, for this kind of habit.
+class _Key extends StatelessWidget {
+  const _Key({required this.rule});
+
+  final HabitRule rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final byDay = rule.judgedBy == GoalPeriod.day;
+    final entries = switch (rule.kind) {
+      HabitKind.track => {DayState.logged: l10n.keyLogged},
+      HabitKind.quit => {
+        DayState.over: l10n.keySlip,
+        DayState.done: l10n.keyNoSlip,
+      },
+      HabitKind.limit => {
+        DayState.done: l10n.keyWithin,
+        DayState.over: l10n.keyOver,
+        DayState.notLogged: l10n.keyNotLogged,
+        DayState.skipped: l10n.keySkipped,
+      },
+      _ => {
+        if (rule.period == GoalPeriod.day)
+          DayState.done: l10n.keyDone
+        else
+          DayState.logged: l10n.keyLogged,
+        if (rule.kind.hasAmount && rule.period == GoalPeriod.day)
+          DayState.partlyDone: l10n.keyPartly,
+        if (byDay) DayState.missed: l10n.keyMissed,
+        if (byDay && rule.schedule is! EveryDay) DayState.extra: l10n.keyExtra,
+        DayState.skipped: l10n.keySkipped,
+      },
+    };
+    return Wrap(
+      spacing: Look.pageMargin,
+      runSpacing: 4,
+      children: [
+        for (final MapEntry(key: state, value: name) in entries.entries)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(child: DayCell(state: state)),
+              const SizedBox(width: 6),
+              Flexible(child: Text(name, style: context.text.small)),
+            ],
+          ),
+      ],
     );
   }
 }

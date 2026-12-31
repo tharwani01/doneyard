@@ -3,19 +3,21 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/repository.dart';
 import '../../domain/habit.dart';
+import '../../domain/history.dart';
 import '../app_scope.dart';
+import '../describe.dart';
 import '../theme.dart';
 import '../widgets/live.dart';
 import 'habit_screen.dart';
+import 'pause_sheet.dart';
 import 'quick_add_sheet.dart';
 
 /// Every habit: drag to reorder, tap to open, and bring back archived ones.
 class HabitsScreen extends StatelessWidget {
   const HabitsScreen({super.key});
 
-  Stream<List<HabitWithDays>> _open(
+  Stream<List<HabitHistory>> _open(
     BuildContext context, {
     required bool archived,
   }) {
@@ -127,6 +129,16 @@ class _HabitListState extends State<_HabitList> {
             ),
           ),
         ),
+        if (_active.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              Look.pageMargin,
+              Look.pageMargin,
+              Look.pageMargin,
+              0,
+            ),
+            sliver: SliverToBoxAdapter(child: _PauseAll(habits: _active)),
+          ),
         if (widget.archived.isNotEmpty) ...[
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(
@@ -183,40 +195,77 @@ class _HabitTile extends StatelessWidget {
   final Widget handle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Look.rowGap),
-    child: Material(
-      color: context.marks.card,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: corners,
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: () => openHabit(context, habit.id),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 64),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  heightFactor: 1,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-                    child: Text(
-                      habit.name,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.habitName,
+  Widget build(BuildContext context) {
+    final pause = habit.pauseOn(context.app.today);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Look.rowGap),
+      child: Material(
+        color: context.marks.card,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: corners,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => openHabit(context, habit.id),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    heightFactor: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            habit.name,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.habitName,
+                          ),
+                          Text(
+                            pause == null
+                                ? habit.currentRule.describe(context)
+                                : context.l10n.pausedUntil(
+                                    Formats.of(context).nearDay(pause.until),
+                                  ),
+                            style: context.text.small.copyWith(
+                              color: context.colours.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          handle,
-        ],
+            handle,
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// Pauses every habit, or starts them again once all of them are paused.
+class _PauseAll extends StatelessWidget {
+  const _PauseAll({required this.habits});
+
+  final List<Habit> habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:repository, settings: _, :today) = context.app;
+    final paused = habits.every((h) => h.pauseOn(today) != null);
+    return OutlinedButton(
+      onPressed: () => unawaited(
+        paused ? save(context, repository.endPause) : showPauseSheet(context),
+      ),
+      child: Text(paused ? context.l10n.startAll : context.l10n.pauseAll),
+    );
+  }
 }
 
 /// Drag it to reorder. A screen reader gets Move up and Move down instead.

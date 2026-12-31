@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/repository.dart';
 import '../domain/amount.dart';
 import '../domain/day.dart';
-import '../domain/habit.dart';
 import '../l10n/app_localizations.dart';
 import 'theme.dart';
 
@@ -20,6 +19,11 @@ class AppSettings {
   static const paletteKey = 'palette';
 
   int get dayEndMinutes => HabitRepository.dayEndFrom(_values);
+
+  /// Monday is 1. Only missing for a moment, the first time the app opens.
+  int get weekStart =>
+      HabitRepository.weekStartFrom(_values) ?? DateTime.monday;
+  bool get hasWeekStart => HabitRepository.weekStartFrom(_values) != null;
   ThemeMode get theme =>
       ThemeMode.values.asNameMap()[_values[themeKey]] ?? ThemeMode.system;
   Palette get palette =>
@@ -160,8 +164,35 @@ class Formats {
         time,
       );
 
-  /// Monday is 1, as in [DateTime.weekday].
-  int get firstWeekday => DateFormat.E(_dates).dateSymbols.FIRSTDAYOFWEEK + 1;
+  /// A day close to today, such as "Mon, 11 Jan".
+  String nearDay(Day day) => DateFormat.MMMEd(_dates).format(day.date);
+  String dayAndMonth(Day day) => DateFormat.MMMMd(_dates).format(day.date);
+
+  // 5 January 1970 was a Monday.
+  static Day _someWeekday(int weekday) => Day(3 + weekday);
+
+  /// "Mon" for 1.
+  String weekdayName(int weekday) =>
+      DateFormat.E(_dates).format(_someWeekday(weekday).date);
+
+  /// "Monday" for 1.
+  String fullWeekday(int weekday) =>
+      DateFormat.EEEE(_dates).format(_someWeekday(weekday).date);
+
+  /// The seven weekdays in order, from [first].
+  Iterable<int> weekFrom(int first) =>
+      Iterable.generate(7, (i) => (first - 1 + i) % 7 + 1);
+
+  /// The first day of the week where the phone is set to be. Monday is 1.
+  static int phoneFirstWeekday(Locale phone) =>
+      DateFormat.E(
+        Intl.verifiedLocale(
+          phone.toLanguageTag(),
+          DateFormat.localeExists,
+          onFailure: (_) => 'en',
+        ),
+      ).dateSymbols.FIRSTDAYOFWEEK +
+      1;
 }
 
 extension ContextShortcuts on BuildContext {
@@ -170,16 +201,6 @@ extension ContextShortcuts on BuildContext {
   ColorScheme get colours => Theme.of(this).colorScheme;
   Marks get marks => Theme.of(this).extension<Marks>()!;
   TextTheme get text => Theme.of(this).textTheme;
-}
-
-extension AmountText on HabitRule {
-  /// "250 ml", "30 min" or just "8".
-  String show(BuildContext context, Amount amount) {
-    final number = Formats.of(context).amounts.format(amount);
-    if (kind == HabitKind.time) return context.l10n.minutesShort(number);
-    if (unit.isEmpty) return number;
-    return context.l10n.amountWithUnit(number, unit);
-  }
 }
 
 /// Runs a change, and says so if it could not be saved.

@@ -24,6 +24,15 @@ extension type const Day(int number) {
     isUtc: true,
   );
 
+  /// Monday is 1 and Sunday is 7.
+  int get weekday => (number + 3) % 7 + 1;
+
+  Day get monthStart => Day.of(date.year, date.month, 1);
+  Day get monthEnd => Day.of(date.year, date.month + 1, 1) - 1;
+
+  /// The first day of the week this day is in, when weeks start on [first].
+  Day weekStart(int first) => this - (weekday - first) % 7;
+
   Day operator +(int days) => Day(number + days);
   Day operator -(int days) => Day(number - days);
   bool operator <(Day other) => number < other.number;
